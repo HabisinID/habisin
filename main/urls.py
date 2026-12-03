@@ -1,6 +1,6 @@
 from django.urls import path, include
 from . import views
-from . import store_views, commerce_views, workspace_views, reviews_views, verification, admin_complaints_views
+from . import store_views, commerce_views, workspace_views, reviews_views, verification, kasir_api, admin_complaints_views
 from rest_framework.routers import DefaultRouter, SimpleRouter
 
 router = DefaultRouter()
@@ -30,6 +30,11 @@ urlpatterns = [
     path("partner/kasir/recent", verification.recent),
     path("partner/kasir/<int:pk>/pickup", verification.pickup),
     path("partner/kasir/<int:pk>/undo", verification.undo),
+    # Versi JSON dari kasir di atas, untuk aplikasi Flutter (aturan & log sama).
+    path("partner/verify/check", kasir_api.check),
+    path("partner/verify/recent", kasir_api.recent),
+    path("partner/verify/<int:pk>/pickup", kasir_api.pickup),
+    path("partner/verify/<int:pk>/undo", kasir_api.undo),
     path("partner/listings/<int:pk>/sold-out", commerce_views.sold_out),
     path("partner/listings/<int:pk>/undo-sold-out", commerce_views.undo_sold_out),
     path("auth/csrf", views.csrf),
