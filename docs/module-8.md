@@ -79,6 +79,25 @@ milik Next.js, sehingga cookie sesi dan token CSRF sama dengan halaman lain.
 Setiap jawaban cek, serah, dan urungkan mengirim header `HX-Trigger: verified`, sehingga
 daftar Verifikasi terakhir dimuat ulang tanpa reload halaman.
 
+### Versi JSON untuk aplikasi mobile
+
+Aplikasi Flutter tidak bisa memakai fragmen HTML, jadi `main/kasir_api.py` menyediakan
+endpoint yang sama dalam JSON. Aturan, *throttle* (30 cek/menit), kunci baris, dan
+`VerificationLog` dipakai ulang dari `verification.py`, sehingga kasir web dan mobile selalu
+konsisten. Error memakai format `{"detail": "..."}` seperti endpoint lain.
+
+| Method | Path | Body | Hasil |
+| --- | --- | --- | --- |
+| POST | `/api/partner/verify/check` | `{"code": "H7K49"}` | 200 + hasil; 400 format kode salah; 429 terlalu banyak cek |
+| POST | `/api/partner/verify/{id}/pickup` | – | 200 `handed_over`; 409 + hasil bila status bukan `paid`; 404 pesanan toko lain |
+| POST | `/api/partner/verify/{id}/undo` | – | 200 `match`; 409 lewat 60 detik atau listing diturunkan |
+| GET | `/api/partner/verify/recent` | – | `{"results": [...5 terakhir], "waiting": n}` |
+
+Jawaban cek, serah, dan urungkan: `{"outcome", "message", "code", "waiting", "order"}`.
+`outcome` salah satu dari `match`, `handed_over`, `not_found`, `other_store`, `used`,
+`cancelled`, `expired`, `unpaid`. Untuk `not_found` dan `other_store`, `order` selalu `null`
+agar data pesanan toko lain tidak bocor.
+
 ## Keamanan
 
 - `@partner_only`: hanya akun mitra yang masuk; selain itu halaman 403 berbentuk HTML.
@@ -93,8 +112,9 @@ daftar Verifikasi terakhir dimuat ulang tanpa reload halaman.
 
 ## Pengujian
 
-- Backend: `python manage.py test main.test_verification` (semua hasil verifikasi,
-  peran, kepemilikan, rate limit, serah, urungkan, dan daftar terakhir).
+- Backend: `python manage.py test main.test_verification main.test_kasir_api` (semua hasil
+  verifikasi, peran, kepemilikan, rate limit, serah, urungkan, dan daftar terakhir, untuk
+  versi HTML maupun JSON).
 - Playwright (kedua server dan `seed_demo` berjalan):
   `npx playwright test tests/kasir.spec.ts tests/pickup-ticket.spec.ts tests/responsive.spec.ts`
   mencakup alur kasir, Pindai QR dengan kamera tiruan, varian tiket, dan tata letak di
